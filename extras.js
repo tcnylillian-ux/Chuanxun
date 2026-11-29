@@ -3309,10 +3309,19 @@
       var mx = Math.max.apply(null, Object.keys(byc).map(function (k) { return byc[k]; }).concat([1]));
       var inc = bk.ex.filter(function (e) { return e.inc && f2(e); }).reduce(function (a, e) { return a + acIn(bk, e); }, 0);
       var apps = A.apps.filter(function (x) { return x.b === bk.id && x.res !== 'pending'; }), apY = apps.filter(function (x) { return x.res === 'yes'; }).length, apN = apps.filter(function (x) { return x.res === 'no'; }).length;
-      var hb = 0; if (bk.type === 'daily') (X.rp.list || []).forEach(function (p) { if (p.from === 'him' && p.opened && ymd(new Date(p.openedAt || p.at)).slice(0, 7) === acMon()) hb += p.amount || 0; });
+      var W = {}, wc = function (c) { return W[c] || (W[c] = { inc: 0, out: 0, fin: 0, fout: 0 }); };
+      bk.ex.filter(f2).forEach(function (e) {
+        if (e.fx) { wc(e.cur).fout += e.amt; if (e.to) wc(e.to.cur).fin += e.to.amt; }
+        else if (e.inc) wc(e.cur).inc += e.amt; else wc(e.cur).out += e.amt;
+      });
+      var CUR_N = { AUD: '澳幣 A$', TWD: '台幣 NT$', CNY: '人民幣 ¥', MYR: '馬幣 RM' };
+      var wal = ['AUD', 'TWD', 'CNY', 'MYR'].filter(function (c) { return W[c]; }).map(function (c) {
+        var w = W[c], bal = w.inc + w.fin - w.out - w.fout;
+        return '<tr><th>' + CUR_N[c] + '</th><td class="pos">' + (w.inc ? acFmt(w.inc, c) : '—') + '</td><td class="neg">' + (w.out ? acFmt(w.out, c) : '—') + '</td><td>' + (w.fin || w.fout ? (w.fin ? '+' + acFmt(w.fin, c) : '') + (w.fin && w.fout ? '<br>' : '') + (w.fout ? '-' + acFmt(w.fout, c) : '') : '—') + '</td><td><b>' + acFmt(bal, c) + '</b></td></tr>';
+      }).join('');
       var h2 = top + '<div class="cx-sec"><h4>' + (bk.type === 'daily' ? acMon().replace('-', ' 年 ') + ' 月' : esc(bk.name)) + '</h4>' +
-        '<div class="cx-hb-sum"><div><small>花費</small><b>' + acFmt(spent, bk.main) + '</b></div><div><small>收入</small><b>' + acFmt(inc, bk.main) + '</b></div><div><small>省下</small><b>' + acFmt(bk.saved || 0, bk.main) + '</b></div><div><small>申請 准/駁</small><b>' + apY + '/' + apN + '</b></div></div>' +
-        (hb ? '<div class="cx-tp-saved">🧧 這個月哥哥給的紅包和轉帳：<b>$' + hb.toFixed(2) + '</b></div>' : '') +
+        '<div class="cx-hb-sum"><div><small>總支出</small><b>' + acFmt(spent, bk.main) + '</b></div><div><small>總收入</small><b>' + acFmt(inc, bk.main) + '</b></div><div><small>省下</small><b>' + acFmt(bk.saved || 0, bk.main) + '</b></div><div><small>申請 准/駁</small><b>' + apY + '/' + apN + '</b></div></div>' +
+        (wal ? '<h4>各幣別</h4><table class="cx-ac-wal"><tr><th></th><th>收入</th><th>支出</th><th>換錢</th><th>結餘</th></tr>' + wal + '</table><p class="cx-muted" style="font-size:11px">換錢只是把錢換成別的幣別，不算支出也不算收入，不會重複計算。上面的總花費是把各幣別的支出換算成 ' + CUR_N[bk.main] + ' 加起來。</p>' : '') +
         '<h4>花在哪裡</h4>' + (L.length ? AC_CAT.filter(function (c) { return byc[c[0]]; }).map(function (c) { return '<div class="cx-tp-cat"><span>' + c[1] + ' ' + c[0] + '</span><i style="width:' + (byc[c[0]] / mx * 100).toFixed(0) + '%"></i><b>' + acFmt(byc[c[0]], bk.main) + '</b><small>' + (byc[c[0]] / spent * 100).toFixed(0) + '%</small></div>'; }).join('') : '<div class="cx-muted">還沒有紀錄</div>');
       var n3 = pick(acPeople()), k3 = acKey(n3), cm = !L.length ? '' : bk.budget && spent > bk.budget ? (k3 === 'cs' ? '超支了。下個月我幫妳盯緊一點。' : '這次花超過了……下次我們一起省嘛～') : (bk.saved || 0) > 0 ? (k3 === 'cs' ? '還知道忍住不買，不錯。' : '有忍住沒買的耶，好乖～') : (k3 === 'cs' ? '花得還算節制。' : '控制得很好耶～');
       if (cm) h2 += sayBy(n3, cm);
@@ -3343,7 +3352,7 @@
     '.cx-ac-bar{display:flex;gap:6px;margin-top:8px;align-items:center}.cx-ac-bar .cx-in{flex:1;min-width:0}.cx-ac-bar input[type=date]{width:112px;flex:none;border:1px solid var(--border-color);border-radius:10px;padding:6px 4px;background:var(--primary-bg);color:var(--text-primary);font:inherit;font-size:12px}' +
     '.cx-tp-form{display:flex;flex-direction:column;gap:8px}.cx-tp-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-secondary)}.cx-tp-add{display:flex;gap:6px;align-items:center}.cx-tp-add .cx-in{flex:1;min-width:0}.cx-tp-cur{display:flex;border:1px solid var(--border-color);border-radius:10px;overflow:hidden;flex:none}.cx-tp-cur button{border:0;background:var(--primary-bg);color:var(--text-primary);padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}.cx-tp-cur button.on{background:#e8799a;color:#fff}' +
     '.cx-tp-btns{display:flex;gap:6px;margin-top:8px}.cx-tp-btns .cx-btn{flex:1}.cx-tp-bar{height:8px;border-radius:99px;background:var(--primary-bg);border:1px solid var(--border-color);overflow:hidden}.cx-tp-bar i{display:block;height:100%;background:#8fd19e}.cx-tp-bar i.warm{background:#f5c26b}.cx-tp-bar i.hot{background:#ef7c6c}' +
-    '.cx-tp-saved{font-size:13px;padding:6px 10px;border-radius:10px;background:#fff3d6;margin:6px 0}.cx-tp-cat{display:grid;grid-template-columns:72px 1fr auto 34px;gap:6px;align-items:center;font-size:13px;margin:4px 0}.cx-tp-cat i{height:10px;border-radius:99px;background:#f0a8bd;min-width:2px}.cx-tp-cat small{color:var(--text-secondary);font-size:11px;text-align:right}';
+    '.cx-tp-saved{font-size:13px;padding:6px 10px;border-radius:10px;background:#fff3d6;margin:6px 0}.cx-ac-wal{width:100%;border-collapse:collapse;font-size:12px}.cx-ac-wal th,.cx-ac-wal td{padding:5px 3px;border-bottom:1px solid var(--border-color);text-align:right;vertical-align:top}.cx-ac-wal tr>th:first-child{text-align:left;white-space:nowrap}.cx-ac-wal td.pos{color:#2e8b57}.cx-ac-wal td.neg{color:#c0392b}.cx-tp-cat{display:grid;grid-template-columns:72px 1fr auto 34px;gap:6px;align-items:center;font-size:13px;margin:4px 0}.cx-tp-cat i{height:10px;border-radius:99px;background:#f0a8bd;min-width:2px}.cx-tp-cat small{color:var(--text-secondary);font-size:11px;text-align:right}';
   document.head.appendChild(acCss);
 
   /* ===== 投票（可複選；哥哥由系統投票、可改票；附字卡留言） ===== */
