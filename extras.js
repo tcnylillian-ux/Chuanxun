@@ -2789,6 +2789,20 @@
         }
         if (b.dataset.slfix != null) { var R0 = X.sleep.log[+b.dataset.slfix], inp = slM.body.querySelector('[data-slfixv="' + b.dataset.slfix + '"]'); if (!R0 || !inp || !inp.value) return; var p2 = inp.value.split(':'), d2 = new Date(R0.e); d2.setHours(+p2[0], +p2[1], 0, 0); if (d2.getTime() <= R0.s) d2.setDate(d2.getDate() + 1); if (d2.getTime() - R0.s > 20 * 36e5) d2.setDate(d2.getDate() - 1); if (d2.getTime() > R0.s) { R0.e = d2.getTime(); await save(); toast('改好了', 'success'); sleepRender(); } return; }
         if (b.dataset.sldel != null) { X.sleep.log.splice(+b.dataset.sldel, 1); await save(); sleepRender(); return; }
+        if (b.dataset.sladd != null) {
+          var g = function (id) { var el = slM.body.querySelector('#' + id); return el ? el.value : ''; };
+          var dd = g('cx-sla-d'), ts = g('cx-sla-s'), te = g('cx-sla-e'), q = +g('cx-sla-q') || 3;
+          if (!dd || !ts || !te) { toast('日期和時間要填喔', 'error'); return; }
+          var p1 = dd.split('-'), a1 = ts.split(':'), a2 = te.split(':');
+          var sd = new Date(+p1[0], +p1[1] - 1, +p1[2], +a1[0], +a1[1]), ed = new Date(+p1[0], +p1[1] - 1, +p1[2], +a2[0], +a2[1]);
+          if (+a1[0] < 12 && +a1[0] < +a2[0]) { sd.setDate(sd.getDate() + 1); ed.setDate(ed.getDate() + 1); }
+          if (ed <= sd) ed.setDate(ed.getDate() + 1);
+          if (ed.getTime() > Date.now() + 6e4) { toast('起床時間還沒到喔', 'error'); return; }
+          if (ed - sd > 20 * 36e5) { toast('睡太久了，檢查一下時間', 'error'); return; }
+          X.sleep.log.push({ s: sd.getTime(), e: ed.getTime(), q: q, pk: 0, pm: 0, add: 1 });
+          X.sleep.log.sort(function (x, y) { return y.e - x.e; }); X.sleep.log = X.sleep.log.slice(0, 120);
+          await save(); toast('補記好了', 'success'); sleepRender(); return;
+        }
       });
     }
     sleepRender(); slM.open();
@@ -2800,6 +2814,15 @@
     if (cur) h += '<div class="big">🌙</div><div>睡著了 ' + hm(Date.now() - cur) + '</div><label class="cx-muted" style="font-size:12px">幾點醒的？（忘了按也可以改）<input type="time" id="cx-sl-wake" class="cx-in" value="' + nv + '" style="width:auto;display:inline-block;margin-left:6px"></label><h4>醒來了嗎？睡得怎麼樣</h4><div class="cx-chips">' + [['1', '😫 很差'], ['2', '😕 不好'], ['3', '😐 普通'], ['4', '🙂 不錯'], ['5', '😴 超好']].map(function (q) { return '<button data-slq="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div><button class="cx-btn" id="cx-sl-cancel">取消這次</button>';
     else h += '<div class="big">☀️</div><h4>今晚跟誰一起睡？</h4><div class="cx-chips">' + SL_WITH.map(function (w) { return '<button data-slw="' + w[0] + '" class="' + ((X.sleep.with || 'cs') === w[0] ? 'on' : '') + '">' + w[1] + '</button>'; }).join('') + '</div><button class="cx-btn pri" id="cx-sl-go">🌙 我要睡了</button><div class="cx-muted" style="font-size:12px">按了之後哥哥會說晚安；起床回來按「睡得怎麼樣」就會記錄下來</div>';
     h += '</div>';
+    if (!cur) {
+      var yd = new Date(); yd.setDate(yd.getDate() - 1);
+      h += '<details class="cx-sl-add"><summary>＋ 忘了按？補記一晚</summary><div class="cx-tp-form">' +
+        '<label>哪一晚（睡覺那天的日期）<input class="cx-in" type="date" id="cx-sla-d" value="' + ymd(yd) + '"></label>' +
+        '<label>幾點睡<input class="cx-in" type="time" id="cx-sla-s" value="23:30"></label>' +
+        '<label>幾點起床<input class="cx-in" type="time" id="cx-sla-e" value="07:30"></label>' +
+        '<label>睡得怎麼樣<select class="cx-in" id="cx-sla-q"><option value="1">😫 很差</option><option value="2">😕 不好</option><option value="3" selected>😐 普通</option><option value="4">🙂 不錯</option><option value="5">😴 超好</option></select></label>' +
+        '<button class="cx-btn pri" data-sladd="1">補記</button></div></details>';
+    }
     var wk = L.filter(function (x) { return x.e > Date.now() - 7 * 864e5; });
     if (wk.length) {
       var avg = wk.reduce(function (a, x) { return a + (x.e - x.s); }, 0) / wk.length, aq = wk.reduce(function (a, x) { return a + x.q; }, 0) / wk.length;
@@ -2807,7 +2830,7 @@
       var days = []; for (var i = 6; i >= 0; i--) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i); var e2 = d.getTime() + 864e5, rec = L.filter(function (x) { return x.e >= d.getTime() && x.e < e2; }).reduce(function (a, x) { return a + (x.e - x.s); }, 0); days.push([['日', '一', '二', '三', '四', '五', '六'][d.getDay()], rec / 36e5]); }
       h += '<div class="cx-sl-bars">' + days.map(function (d) { return '<div><i style="height:' + Math.round(Math.min(1, d[1] / 10) * 80) + 'px" class="' + (d[1] && d[1] < 6 ? 'low' : '') + '"></i><small>' + (d[1] ? d[1].toFixed(1) : '') + '</small><span>' + d[0] + '</span></div>'; }).join('') + '</div>';
     }
-    h += '<div class="cx-sec"><h4>紀錄</h4><div class="cx-list">' + (L.length ? L.slice(0, 30).map(function (x, i) { var s = new Date(x.s), e = new Date(x.e); return '<div class="cx-td"><span class="d">' + ['', '😫', '😕', '😐', '🙂', '😴'][x.q] + '</span><div><b>' + hm(x.e - x.s) + '</b><small>' + (s.getMonth() + 1) + '/' + s.getDate() + ' ' + pad(s.getHours()) + ':' + pad(s.getMinutes()) + ' → ' + pad(e.getHours()) + ':' + pad(e.getMinutes()) + '</small>' + (x.pk ? '<small style="color:#d0605a">📱 偷看手機 ' + x.pk + ' 次・' + x.pm + ' 分鐘</small>' : '') + '<span style="font-size:11px;color:var(--text-secondary)">改起床時間 <input type="time" data-slfixv="' + i + '" value="' + pad(e.getHours()) + ':' + pad(e.getMinutes()) + '" style="border:1px solid var(--border-color);border-radius:6px;font-size:11px;padding:1px 4px"> <button class="cx-btn sm" data-slfix="' + i + '" style="padding:1px 8px;font-size:11px">改</button></span></div><button class="del" data-sldel="' + i + '">×</button></div>'; }).join('') : '<div class="cx-muted">還沒有紀錄。</div>') + '</div></div>';
+    h += '<div class="cx-sec"><h4>紀錄</h4><div class="cx-list">' + (L.length ? L.slice(0, 30).map(function (x, i) { var s = new Date(x.s), e = new Date(x.e); return '<div class="cx-td"><span class="d">' + ['', '😫', '😕', '😐', '🙂', '😴'][x.q] + '</span><div><b>' + hm(x.e - x.s) + (x.add ? ' <small style="display:inline;font-weight:400">（補記）</small>' : '') + '</b><small>' + (s.getMonth() + 1) + '/' + s.getDate() + ' ' + pad(s.getHours()) + ':' + pad(s.getMinutes()) + ' → ' + pad(e.getHours()) + ':' + pad(e.getMinutes()) + '</small>' + (x.pk ? '<small style="color:#d0605a">📱 偷看手機 ' + x.pk + ' 次・' + x.pm + ' 分鐘</small>' : '') + '<span style="font-size:11px;color:var(--text-secondary)">改起床時間 <input type="time" data-slfixv="' + i + '" value="' + pad(e.getHours()) + ':' + pad(e.getMinutes()) + '" style="border:1px solid var(--border-color);border-radius:6px;font-size:11px;padding:1px 4px"> <button class="cx-btn sm" data-slfix="' + i + '" style="padding:1px 8px;font-size:11px">改</button></span></div><button class="del" data-sldel="' + i + '">×</button></div>'; }).join('') : '<div class="cx-muted">還沒有紀錄。</div>') + '</div></div>';
     slM.body.innerHTML = h;
   }
   /* ================= 健康小本 ================= */
@@ -2998,7 +3021,7 @@
     load().then(function () { setTimeout(hrBtns, 500); });
   })();
   var hbCss = document.createElement('style');
-  hbCss.textContent = '.cx-hr-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.cx-hr-row button{border:1px solid var(--border-color);background:var(--primary-bg);color:var(--text-primary);border-radius:99px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}.cx-hr-row .done{font-size:11px;opacity:.7}' + '#cx-health-modal .cx-btn.sm{flex:none;padding:4px 10px;font-size:13px;border-radius:10px}#cx-health-modal .cx-row{justify-content:space-between}.cx-hb-date{display:flex;gap:8px;align-items:center}.cx-hb-date b{font-size:16px}.cx-hb-date .per{color:#c0392b;font-size:12px}.cx-hb-date .pred{color:#c06080;font-size:12px}' +
+  hbCss.textContent = '.cx-sl-add{margin:8px 0;border:1px dashed var(--border-color);border-radius:12px;padding:8px 10px}.cx-sl-add summary{cursor:pointer;font-size:13px;color:var(--text-secondary)}.cx-sl-add .cx-tp-form{margin-top:8px;display:flex;flex-direction:column;gap:8px}.cx-sl-add .cx-tp-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-secondary)}' + '.cx-hr-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.cx-hr-row button{border:1px solid var(--border-color);background:var(--primary-bg);color:var(--text-primary);border-radius:99px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}.cx-hr-row .done{font-size:11px;opacity:.7}' + '#cx-health-modal .cx-btn.sm{flex:none;padding:4px 10px;font-size:13px;border-radius:10px}#cx-health-modal .cx-row{justify-content:space-between}.cx-hb-date{display:flex;gap:8px;align-items:center}.cx-hb-date b{font-size:16px}.cx-hb-date .per{color:#c0392b;font-size:12px}.cx-hb-date .pred{color:#c06080;font-size:12px}' +
     '.cx-hb-cups{display:flex;flex-wrap:wrap;gap:4px}.cx-hb-cups button{width:38px;height:38px;border-radius:10px;border:1px solid var(--border-color);background:var(--primary-bg);font-size:20px;cursor:pointer;opacity:.55}.cx-hb-cups button.on{opacity:1;background:#e3f1ff;border-color:#9cc8f0}' +
     '.cx-hb-chips{display:flex;flex-wrap:wrap;gap:6px}.cx-hb-chips button{border:1px solid var(--border-color);background:var(--primary-bg);color:var(--text-primary);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.cx-hb-chips button.on{background:#e8f6e8;border-color:#9fd39f}.cx-hb-chips button.sick{background:#ffe9e6;border-color:#f0a59a}' +
     '.cx-hb-mood{display:flex;gap:6px}.cx-hb-mood button{flex:1;font-size:24px;border:1px solid var(--border-color);background:var(--primary-bg);border-radius:12px;padding:4px;cursor:pointer;opacity:.5}.cx-hb-mood button.on{opacity:1;background:#fff3d6;border-color:#f0cf7a}' +
@@ -3086,7 +3109,8 @@
   }
   /* 換錢：「換錢 A$26 → ¥100」記成換匯，不算花費，順便更新匯率 */
   function acFx(t, bk) {
-    if (!/換錢|换钱|換匯|换汇|兌換|兑换|exchange/i.test(t)) return null;
+    var strong = /換錢|换钱|換匯|换汇|兌換|兑换|exchange/i.test(t), nums = (t.match(/\d+(?:\.\d+)?/g) || []).length;
+    if (!strong && !(/[換换兌兑]/.test(t) && nums >= 2 && acCurWord(t))) return null;
     t = t.replace(/[+＋]/g, ' ');
     var re = /(A\$|AU\$|NT\$|¥|￥|RM|澳幣?|澳元|台幣?|人民幣|馬幣|令吉)?\s*(\d+(?:\.\d+)?)\s*(澳幣?|澳元|台幣?|人民幣|rmb|馬幣|令吉|aud|twd|cny|myr)?/gi, out = [], mm;
     while ((mm = re.exec(t)) && out.length < 3) {
